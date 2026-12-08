@@ -2,18 +2,21 @@
 
 Writes one text to entry.txt in the output directory: a compact,
 production-ready AI workflow formula for daily Solana market
-research and alerting. It ingests named price, liquidity, whale
-and quote sources on a fixed daily clock, scores only moves that
-clear numeric multi-signal thresholds, verifies them against a
-second source before alerting, routes two alert tiers with a
-hash-based cooldown so nothing repeats, and survives rate
-limits, stale feeds and failed runs by failing loudly instead
-of silently.
+research and alerting. It sizes exposure by a 30-day DEX-volume
+regime, pulls the top-200 liquidity universe from Pyth, Birdeye,
+Helius, Jupiter and Binance on a 30-minute clock, scores moves
+against same-hour 30-day baselines in DuckDB, kills illiquid or
+concentrated tokens outright, and fires a P1 only when two of
+four signal families confirm twice with token-level evidence.
+Alerts carry trigger, stop and position size, dedup for four
+hours, and the pipeline survives rate limits, stale feeds and
+dead sources by failing loudly; Friday retunes any rule whose
+precision drops below one in three.
 """
 
 import os
 
-FORMULA = "06:00 UTC daily, 4h intraday. 1 INGEST: Pyth SOL/majors price+confidence; Birdeye OHLCV/liquidity top200; Helius webhooks wallet>=$100k moves; Jupiter $10k quote slippage. 2 SCORE: flag if 1h vol>=3x7d median AND |dp|>=8%, pool liq -20%/1h, whale netflow>=$250k/4h, slippage>1.5%. 3 VERIFY: DexScreener pair age>7d, liq>=$50k, 2 sources agree else watch-only. 4 ALERT: Telegram P1 (2+ signals) instant, P2 digest hourly; dedup hash token+signal 4h, re-alert only severity up. 5 SURVIVE: 60s cache, backoff 3x, stale Pyth>30s=skip+flag, missing data=last-good+warn, run fail=heartbeat alert, daily LLM brief capped 20 calls."
+FORMULA = "0640Z/30m til22 1 REGIME DEXvol pct30d<40 +20% viol85 -20%5m,SOL-5%=hold. 2 PULL top200liq PythSOL conf rej60s|>.4%,Birdeye OHLCV/liq,Helius swap/top10/auth/stbl,Jupiter,Binance;B/JΔ>1% tokP1off. 3 samehr z30d DuckDB. 4 VETO liq<$50k top10>35% mint/frz impact$10k>2% kill. 5 SCORE volz2.5 +3%/1h,net10k 3+wal,stblflowz2,Bfund flip|>.05%/8h,liq-20%=P1,2/4x2+tok=P1 1=P2. 6 P1 TG+PagerDuty[trig|stop-5%|2%NAV] P2 18:00,dedup mint+sig4h+1z,cap5 topz,over>dig. 7 Haiku JSON temp0 cite5 rulesfire,fail>raw. 8 5rps $5/d,429 1/2/4s+jit,QuickNode fb,stale15m=off,deadman,2+down pg,grade+10%24h Fri retune1/3."
 
 
 def main() -> None:
