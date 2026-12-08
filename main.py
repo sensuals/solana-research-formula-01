@@ -10,13 +10,13 @@ concentrated tokens outright, and fires a P1 only when two of
 four signal families confirm twice with token-level evidence.
 Alerts carry trigger, stop and position size, dedup for four
 hours, and the pipeline survives rate limits, stale feeds and
-dead sources by failing loudly; Friday retunes any rule whose
-precision drops below one in three.
+dead sources by failing loudly; Friday retires any rule under
+40 percent hits over 20 alerts.
 """
 
 import os
 
-FORMULA = "0640Z/30m-22 1 REGIME DEXvol pct30d +20%<p40 -20%>p85; SOL-5%=hold 2 PULL top200liq PythSOL conf rej60s|>.4%, Birdeye OHLCV/liq,Helius swap/top10/auth/stbl Jupiter,Binance fund; B/JΔ>1% quarantine 3 samehr z30d DuckDB. VETO liq<$50k top10>35% mint/frz impact$10k>2%. 4 P1 2/4x2 incl vol|net volz2.5+3%/1h,net10k 3+wal,stblflowz2,Bfund flip|>.05%/8h; liq-20%=P1. 5 P1 TG+PagerDuty[trig|evid|stop-5%|2%NAV], 1sig=P2 18:00 dedup mint+sig4h+1z,cap5 topz,over>dig 6 Haiku JSON temp0 cite5 rulesfire,fail>raw 7 5rps $5/d 429 1/2/4s+jit QuickNode fb stale15m=off deadman,2+down pg,grade+10%24h Fri retune1/3"
+FORMULA = "0640Z/30m-22 1) Pyth SOL px/conf rej60s|>.4%,Birdeye vol/liq,Helius whale/top10,Jupiter $10k slip,Binance fund. 2) DuckDB samehr z30d; DEXvol pct30d size+20%<p40 -20%>p85; SOL-5%/1h hold 3) VETO liq<$50k top10>35% mint/frz slip>2%; Pyth-Birdeye>1% quarantine 4) P1 2 fam incl vol|net x2: volz2.5+3%/1h,net$10k 3+wal,stblflowz2,fund flip>.05%/8h; liq-20%=P1. 5) P1 Telegram+PagerDuty[trig|evid|stop-5%|2%NAV], else P2 18:00; dedup mint+sig4h+1z cap5 6) Claude Haiku cites5 rulesfire fail>raw. 7) 5rps $5/d 429 1/2/4s+jit QuickNode fb stale15m=off 2+down page deadman; grade+10%24h Fri retire<40% n≥20."
 
 
 def main() -> None:
